@@ -6,8 +6,21 @@ import {
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-const API_URL = 'http://192.168.1.175:4000/api';
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 const TOKEN_KEY = 'authToken';
+
+const getApiUrl = path => {
+  if (!API_URL) {
+    throw new Error('Backend URL is not configured. Set EXPO_PUBLIC_API_URL.');
+  }
+
+  const baseUrl = API_URL.trim().replace(/\/+$/, '');
+  if (!baseUrl.startsWith('https://')) {
+    throw new Error('Backend URL must use HTTPS.');
+  }
+
+  return `${baseUrl}${path}`;
+};
 
 const C = {
   bg: '#F8F5FF',
@@ -123,7 +136,7 @@ export default function App() {
 
   // Load transactions from the backend.
   const loadTransactions = async authToken => {
-    const response = await fetch(`${API_URL}/expenses`, {
+    const response = await fetch(getApiUrl('/expenses'), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${authToken}`,
@@ -158,7 +171,7 @@ export default function App() {
 
         if (!savedToken) return;
 
-        const response = await fetch(`${API_URL}/expenses`, {
+        const response = await fetch(getApiUrl('/expenses'), {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${savedToken}`,
@@ -205,7 +218,7 @@ export default function App() {
     try {
       setLoading(true);
 
-      const response = await fetch(`${API_URL}/auth/login`, {
+      const response = await fetch(getApiUrl('/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -255,7 +268,7 @@ export default function App() {
     try {
       setLoading(true);
 
-      const response = await fetch(`${API_URL}/auth/register`, {
+      const response = await fetch(getApiUrl('/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -308,7 +321,7 @@ export default function App() {
 
       const savedCategory = type === 'Income' ? 'Income' : category;
 
-      const response = await fetch(`${API_URL}/expenses`, {
+      const response = await fetch(getApiUrl('/expenses'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
